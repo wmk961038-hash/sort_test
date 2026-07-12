@@ -6,7 +6,7 @@
 #include "file_io.h"
 
 namespace FileIO {
-    struct student_score {
+    struct StudentScore {
         int number;
         int total_score;
         int Chinese_score;
@@ -22,7 +22,7 @@ namespace FileIO {
         NORMAL,
         SCORE
     };
-    inline std::vector<int> readIntsFromFile(const std::string& filePath) {
+    inline std::vector<int> ReadIntsFromFile(const std::string& filePath) {
         std::vector<int> result;
         std::ifstream file(filePath);
         int val;
@@ -32,13 +32,13 @@ namespace FileIO {
         return result;
     }
 
-    inline std::vector<student_score> readScoresFromFile(const std::string& filePath) {
-        std::vector<student_score> result;
+    inline std::vector<StudentScore> ReadStudentScoresFromFile(const std::string& filePath) {
+        std::vector<StudentScore> result;
         std::ifstream file(filePath);
         std::string line;
         while (std::getline(file, line)) {
             if (line.empty() || line[0] == '#') continue;
-            student_score s;
+            StudentScore s;
             std::istringstream iss(line);
             iss >> s.number >> s.Chinese_score >> s.Math_score
                 >> s.English_score >> s.Physics_score >> s.Chemistry_score

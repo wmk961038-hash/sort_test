@@ -4,7 +4,7 @@
 #include <vector>
 #include "file_io.h"
 namespace stability {
-    inline int count_swapped(std::vector<FileIO::student_score> sorted_scores) {
+    inline int count_swapped(std::vector<FileIO::StudentScore> sorted_scores) {
         //需要实现
         return 0;
     };

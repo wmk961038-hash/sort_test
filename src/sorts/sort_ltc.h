@@ -5,7 +5,7 @@
 using namespace SortStats;
 void sort_ltc(int* arr, size_t n, SortCounters* counters);
 void sort_ltc_optimized(int* arr, size_t n, SortCounters* counters);
-void sort_ltc_struct(FileIO::student_score* arr, size_t n, SortCounters* counters);
+void sort_ltc_struct(FileIO::StudentScore* arr, size_t n, SortCounters* counters);
 void sort_ltc_struct_optimized(IndexedScore* arr, size_t n, SortCounters* counters);
 
 inline void sort_ltc(int* arr, size_t n, SortCounters* counters) {
