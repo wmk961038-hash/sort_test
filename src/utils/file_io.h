@@ -3,7 +3,6 @@
 #include <string>
 #include <fstream>
 #include <sstream>
-#include "file_io.h"
 
 namespace FileIO {
     struct StudentScore {
@@ -15,6 +14,7 @@ namespace FileIO {
         int Physics_score;
         int Chemistry_score;
     };
+
     enum class DataConfig {
         ASCENDING,
         DESCENDING,
@@ -22,6 +22,18 @@ namespace FileIO {
         NORMAL,
         SCORE
     };
+
+    inline const char* configName(DataConfig c) {
+        switch (c) {
+            case DataConfig::ASCENDING:  return "ascending";
+            case DataConfig::DESCENDING: return "descending";
+            case DataConfig::UNIFORM:    return "uniform";
+            case DataConfig::NORMAL:     return "normal";
+            case DataConfig::SCORE:      return "score";
+        }
+        return "unknown";
+    }
+
     inline std::vector<int> ReadIntsFromFile(const std::string& filePath) {
         std::vector<int> result;
         std::ifstream file(filePath);
@@ -48,21 +60,9 @@ namespace FileIO {
         return result;
     }
 
-    inline const char* configName(DataConfig c) {
-        switch (c) {
-            case DataConfig::ASCENDING:  return "ascending";
-            case DataConfig::DESCENDING: return "descending";
-            case DataConfig::UNIFORM:    return "uniform";
-            case DataConfig::NORMAL:     return "normal";
-            case DataConfig::SCORE:      return "score";
-        }
-        return "unknown";
-    }
-
-    const size_t SCALES[] = { 1024, 2048, 4096, 8192, 16384, 32768, 65536 };
-    const size_t SCALE_COUNT = sizeof(SCALES) / sizeof(SCALES[0]);
-
-    inline std::string buildDataPath(const std::string& baseDir,DataConfig config,size_t scale,int index) {
-        return baseDir + "/"+ configName(config)+ "/"+ std::to_string(scale) +"_"+ std::to_string(index)+ ".txt";
+    inline std::string buildDataPath(const std::string& baseDir, DataConfig config,
+                                     size_t scale, int index) {
+        return baseDir + "/" + configName(config) + "/"
+               + std::to_string(scale) + "_" + std::to_string(index) + ".txt";
     }
 }

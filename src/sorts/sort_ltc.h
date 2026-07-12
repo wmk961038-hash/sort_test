@@ -1,14 +1,15 @@
 #pragma once
+#include <vector>
 #include "../utils/sort_stats.h"
-#include "../utils/stability.h"
-#include "../utils/test.h"
-using namespace SortStats;
-void sort_ltc(int* arr, size_t n, SortCounters* counters);
-void sort_ltc_optimized(int* arr, size_t n, SortCounters* counters);
-void sort_ltc_struct(FileIO::StudentScore* arr, size_t n, SortCounters* counters);
-void sort_ltc_struct_optimized(IndexedScore* arr, size_t n, SortCounters* counters);
+#include "../utils/file_io.h"
 
-inline void sort_ltc(int* arr, size_t n, SortCounters* counters) {
+void sort_ltc(std::vector<int>& arr, size_t n, SortStats::SortCounters* counters);
+void sort_ltc_optimized(std::vector<int>& arr, size_t n, SortStats::SortCounters* counters);
+void sort_ltc_struct(std::vector<FileIO::StudentScore>& arr, size_t n, SortStats::SortCounters* counters);
+void sort_ltc_struct_optimized(std::vector<FileIO::StudentScore>& arr, size_t n, SortStats::SortCounters* counters);
+
+inline void sort_ltc(std::vector<int>& arr, size_t n, SortStats::SortCounters* counters) {
+    counters->reset();
     for (size_t i = 0; i + 1 < n; ++i) {
         for (size_t j = 0; j + 1 + i < n; ++j) {
             counters->comparisons_times++;
@@ -22,7 +23,8 @@ inline void sort_ltc(int* arr, size_t n, SortCounters* counters) {
     }
 }
 
-inline void sort_ltc_optimized(int* arr, size_t n, SortCounters* counters) {
+inline void sort_ltc_optimized(std::vector<int>& arr, size_t n, SortStats::SortCounters* counters) {
+    counters->reset();
     for (size_t i = 0; i + 1 < n; ++i) {
         bool swapped = false;
         for (size_t j = 0; j + 1 + i < n; ++j) {
@@ -39,12 +41,14 @@ inline void sort_ltc_optimized(int* arr, size_t n, SortCounters* counters) {
     }
 }
 
-inline void sort_ltc_struct(IndexedScore* arr, size_t n, SortCounters* counters) {
+inline void sort_ltc_struct(std::vector<FileIO::StudentScore>& arr, size_t n,
+                            SortStats::SortCounters* counters) {
+    counters->reset();
     for (size_t i = 0; i + 1 < n; ++i) {
         for (size_t j = 0; j + 1 + i < n; ++j) {
             counters->comparisons_times++;
-            if (arr[j].data.total_score > arr[j + 1].data.total_score) {
-                IndexedScore temp = arr[j];
+            if (arr[j].total_score > arr[j + 1].total_score) {
+                FileIO::StudentScore temp = arr[j];
                 arr[j] = arr[j + 1];
                 arr[j + 1] = temp;
                 counters->assignments_times += 3;
@@ -53,13 +57,15 @@ inline void sort_ltc_struct(IndexedScore* arr, size_t n, SortCounters* counters)
     }
 }
 
-inline void sort_ltc_struct_optimized(IndexedScore* arr, size_t n, SortCounters* counters) {
+inline void sort_ltc_struct_optimized(std::vector<FileIO::StudentScore>& arr, size_t n,
+                                      SortStats::SortCounters* counters) {
+    counters->reset();
     for (size_t i = 0; i + 1 < n; ++i) {
         bool swapped = false;
         for (size_t j = 0; j + 1 + i < n; ++j) {
             counters->comparisons_times++;
-            if (arr[j].data.total_score > arr[j + 1].data.total_score) {
-                IndexedScore temp = arr[j];
+            if (arr[j].total_score > arr[j + 1].total_score) {
+                FileIO::StudentScore temp = arr[j];
                 arr[j] = arr[j + 1];
                 arr[j + 1] = temp;
                 counters->assignments_times += 3;
