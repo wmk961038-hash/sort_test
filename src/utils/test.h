@@ -126,12 +126,13 @@ namespace test {
 
     // ---- lookup dataset ----
 
-    inline const std::vector<int>* FindIntData(const std::vector<DatasetInt>& datasets,
-                                                FileIO::DataConfig config, size_t size) {
+    inline std::vector<const std::vector<int>*> FindAllIntData(const std::vector<DatasetInt>& datasets,
+                                                                FileIO::DataConfig config, size_t size) {
+        std::vector<const std::vector<int>*> result;
         for (auto& ds : datasets) {
-            if (ds.config == config && ds.size == size) return &ds.data;
+            if (ds.config == config && ds.size == size) result.push_back(&ds.data);
         }
-        return nullptr;
+        return result;
     }
 
     inline const std::vector<FileIO::StudentScore>* FindScoreData(
@@ -201,15 +202,21 @@ namespace test {
                                      size_t scale) {
         std::cout << "\n=== Applicability at n=" << scale << " ===\n";
         PrintIntHeader();
-        auto* uni = FindIntData(datasets, FileIO::DataConfig::UNIFORM, scale);
-        auto* nrm = FindIntData(datasets, FileIO::DataConfig::NORMAL, scale);
-        if (uni) {
-            auto r = RunIntSort(sorter, *uni, scale);
-            PrintIntResult(scale, FileIO::DataConfig::UNIFORM, r);
-        }
-        if (nrm) {
-            auto r = RunIntSort(sorter, *nrm, scale);
-            PrintIntResult(scale, FileIO::DataConfig::NORMAL, r);
+        for (FileIO::DataConfig cfg : { FileIO::DataConfig::UNIFORM, FileIO::DataConfig::NORMAL }) {
+            auto allData = FindAllIntData(datasets, cfg, scale);
+            if (allData.empty()) continue;
+            size_t total_comparisons = 0;
+            size_t total_assignments = 0;
+            double total_time = 0.0;
+            for (auto* data : allData) {
+                auto r = RunIntSort(sorter, *data, scale);
+                total_comparisons += r.comparisons;
+                total_assignments += r.assignments;
+                total_time += r.time_ms;
+            }
+            size_t cnt = allData.size();
+            IntSortResult avg = { total_comparisons / cnt, total_assignments / cnt, total_time / cnt };
+            PrintIntResult(scale, cfg, avg);
         }
     }
 
@@ -224,10 +231,20 @@ namespace test {
             size_t scale = SCALES[si];
             for (size_t ci = 0; ci < INT_CONFIG_COUNT; ++ci) {
                 FileIO::DataConfig cfg = INT_CONFIGS[ci];
-                auto* data = FindIntData(datasets, cfg, scale);
-                if (!data) continue;
-                auto r = RunIntSort(sorter, *data, scale);
-                PrintIntResult(scale, cfg, r);
+                auto allData = FindAllIntData(datasets, cfg, scale);
+                if (allData.empty()) continue;
+                size_t total_comparisons = 0;
+                size_t total_assignments = 0;
+                double total_time = 0.0;
+                for (auto* data : allData) {
+                    auto r = RunIntSort(sorter, *data, scale);
+                    total_comparisons += r.comparisons;
+                    total_assignments += r.assignments;
+                    total_time += r.time_ms;
+                }
+                size_t cnt = allData.size();
+                IntSortResult avg = { total_comparisons / cnt, total_assignments / cnt, total_time / cnt };
+                PrintIntResult(scale, cfg, avg);
             }
         }
     }
