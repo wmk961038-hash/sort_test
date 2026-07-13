@@ -25,6 +25,7 @@ namespace test {
         size_t comparisons;
         size_t assignments;
         double time_ms;
+        size_t peak_memory_bytes;
     };
 
     struct StructSortResult {
@@ -33,6 +34,7 @@ namespace test {
         double time_ms;
         bool stable;
         size_t mismatches;
+        size_t peak_memory_bytes;
     };
 
     struct Dataset {
@@ -102,7 +104,8 @@ namespace test {
         return {
             counters.comparisons_times,
             counters.assignments_times,
-            std::chrono::duration<double, std::milli>(end - start).count()
+            std::chrono::duration<double, std::milli>(end - start).count(),
+            counters.peak_memory_bytes
         };
     }
 
@@ -120,8 +123,10 @@ namespace test {
             counters.assignments_times,
             std::chrono::duration<double, std::milli>(end - start).count(),
             sr.stable,
-            sr.mismatches
+            sr.mismatches,
+            counters.peak_memory_bytes
         };
+
     }
 
     // ---- lookup dataset ----
@@ -135,12 +140,13 @@ namespace test {
         return result;
     }
 
-    inline const std::vector<FileIO::StudentScore>* FindScoreData(
+    inline std::vector<const std::vector<FileIO::StudentScore>*> FindAllScoreData(
             const std::vector<DatasetScore>& datasets, size_t size) {
+        std::vector<const std::vector<FileIO::StudentScore>*> result;
         for (auto& ds : datasets) {
-            if (ds.config == FileIO::DataConfig::SCORE && ds.size == size) return &ds.data;
+            if (ds.config == FileIO::DataConfig::SCORE && ds.size == size) result.push_back(&ds.data);
         }
-        return nullptr;
+        return result;
     }
 
     // ---- print headers ----
@@ -150,8 +156,9 @@ namespace test {
                   << std::setw(12) << "config"
                   << std::setw(14) << "comparisons"
                   << std::setw(14) << "assignments"
-                  << std::setw(12) << "time(ms)" << std::endl;
-        std::cout << std::string(60, '-') << std::endl;
+                  << std::setw(12) << "time(ms)"
+                  << std::setw(14) << "peak_mem(B)" << std::endl;
+        std::cout << std::string(74, '-') << std::endl;
     }
 
     inline void PrintStructHeader() {
@@ -161,8 +168,9 @@ namespace test {
                   << std::setw(14) << "assignments"
                   << std::setw(12) << "time(ms)"
                   << std::setw(10) << "stability"
-                  << std::setw(12) << "mismatches" << std::endl;
-        std::cout << std::string(82, '-') << std::endl;
+                  << std::setw(12) << "mismatches"
+                  << std::setw(14) << "peak_mem(B)" << std::endl;
+        std::cout << std::string(96, '-') << std::endl;
     }
 
     inline void PrintIntResult(size_t scale, FileIO::DataConfig config, const IntSortResult& r) {
@@ -171,6 +179,7 @@ namespace test {
                   << std::setw(14) << r.comparisons
                   << std::setw(14) << r.assignments
                   << std::setw(12) << std::fixed << std::setprecision(3) << r.time_ms
+                  << std::setw(14) << r.peak_memory_bytes
                   << std::endl;
     }
 
@@ -182,6 +191,7 @@ namespace test {
                   << std::setw(12) << std::fixed << std::setprecision(3) << r.time_ms
                   << std::setw(10) << (r.stable ? "stable" : "unstable")
                   << std::setw(12) << r.mismatches
+                  << std::setw(14) << r.peak_memory_bytes
                   << std::endl;
     }
 
@@ -208,14 +218,16 @@ namespace test {
             size_t total_comparisons = 0;
             size_t total_assignments = 0;
             double total_time = 0.0;
+            size_t total_peak_mem = 0;
             for (auto* data : allData) {
                 auto r = RunIntSort(sorter, *data, scale);
                 total_comparisons += r.comparisons;
                 total_assignments += r.assignments;
                 total_time += r.time_ms;
+                total_peak_mem += r.peak_memory_bytes;
             }
             size_t cnt = allData.size();
-            IntSortResult avg = { total_comparisons / cnt, total_assignments / cnt, total_time / cnt };
+            IntSortResult avg = { total_comparisons / cnt, total_assignments / cnt, total_time / cnt, total_peak_mem / cnt };
             PrintIntResult(scale, cfg, avg);
         }
     }
@@ -236,14 +248,16 @@ namespace test {
                 size_t total_comparisons = 0;
                 size_t total_assignments = 0;
                 double total_time = 0.0;
+                size_t total_peak_mem = 0;
                 for (auto* data : allData) {
                     auto r = RunIntSort(sorter, *data, scale);
                     total_comparisons += r.comparisons;
                     total_assignments += r.assignments;
                     total_time += r.time_ms;
+                    total_peak_mem += r.peak_memory_bytes;
                 }
                 size_t cnt = allData.size();
-                IntSortResult avg = { total_comparisons / cnt, total_assignments / cnt, total_time / cnt };
+                IntSortResult avg = { total_comparisons / cnt, total_assignments / cnt, total_time / cnt, total_peak_mem / cnt };
                 PrintIntResult(scale, cfg, avg);
             }
         }
@@ -256,10 +270,33 @@ namespace test {
         PrintStructHeader();
         for (size_t si = 0; si < SCALE_COUNT; ++si) {
             size_t scale = SCALES[si];
-            auto* data = FindScoreData(datasets, scale);
-            if (!data) continue;
-            auto r = RunStructSort(sorter, *data, scale);
-            PrintStructResult(scale, r);
+            auto allData = FindAllScoreData(datasets, scale);
+            if (allData.empty()) continue;
+            size_t total_comparisons = 0;
+            size_t total_assignments = 0;
+            double total_time = 0.0;
+            size_t total_mismatches = 0;
+            size_t total_peak_mem = 0;
+            bool all_stable = true;
+            for (auto* data : allData) {
+                auto r = RunStructSort(sorter, *data, scale);
+                total_comparisons += r.comparisons;
+                total_assignments += r.assignments;
+                total_time += r.time_ms;
+                total_mismatches += r.mismatches;
+                total_peak_mem += r.peak_memory_bytes;
+                if (!r.stable) all_stable = false;
+            }
+            size_t cnt = allData.size();
+            StructSortResult avg = {
+                total_comparisons / cnt,
+                total_assignments / cnt,
+                total_time / cnt,
+                all_stable,
+                total_mismatches / cnt,
+                total_peak_mem / cnt
+            };
+            PrintStructResult(scale, avg);
         }
     }
 
